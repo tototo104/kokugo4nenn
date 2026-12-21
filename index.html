@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三島由紀夫『愛の渇き』空間把握・感情変容シミュレーター</title>
+<style>
+  :root {
+    --bg-dark: #0f1115;
+    --bg-panel: #161920;
+    --bg-card: #1e222b;
+    --border-color: #2d3340;
+    --text-main: #e6e8ec;
+    --text-muted: #949ba8;
+    --accent-farm: #c84b31;     /* 農園・愛欲・土と血の赤褐色 */
+    --accent-cemetery: #64b5f6; /* 霊園・静謐・花崗岩と虚無の青白 */
+    --accent-gold: #d4af37;     /* 夕日丘の灯火・覚醒 */
+    --accent-green: #3a7d5c;    /* 常緑樹・葡萄棚 */
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ヘッダー＆物語フェーズ選択バー */
+  header {
+    background: linear-gradient(180deg, #181c24 0%, #12151b 100%);
+    border-bottom: 1px solid var(--border-color);
+    padding: 12px 20px;
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .title-area h1 {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    font-size: 1.25rem;
+    letter-spacing: 0.06em;
+    color: #fff;
+  }
+
+  .title-area p {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .mode-badge-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .btn-export {
+    background: #262b36;
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-export:hover {
+    background: #323947;
+  }
+
+  /* 物語タイムライン（6局面） */
+  .timeline-bar {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+  }
+
+  @media (max-width: 1100px) {
+    .timeline-bar {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  @media (max-width: 600px) {
+    .timeline-bar {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .scene-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    padding: 8px 10px;
+    border-radius: 5px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .scene-btn:hover {
+    border-color: #555e70;
+    color: #fff;
+  }
+
+  .scene-btn.active {
+    background: #252b38;
+    border-color: var(--accent-gold);
+    color: #fff;
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.2);
+  }
+
+  .scene-btn .sc-num {
+    font-size: 0.7rem;
+    font-weight: bold;
+    color: var(--accent-gold);
+  }
+
+  .scene-btn .sc-title {
+    font-size: 0.8rem;
+    font-weight: bold;
+  }
+
+  .scene-btn .sc-sub {
+    font-size: 0.68rem;
+    opacity: 0.8;
+  }
+
+  /* メイン2画面分割レイアウト */
+  .main-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding: 14px 20px;
+    flex: 1;
+  }
+
+  @media (max-width: 1024px) {
+    .main-split {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .pane {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .pane-header {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .pane-space .pane-header {
+    background: linear-gradient(90deg, rgba(58, 125, 92, 0.18), rgba(100, 181, 246, 0.12));
+    border-left: 4px solid var(--accent-cemetery);
+  }
+
+  .pane-emotion .pane-header {
+    background: linear-gradient(90deg, rgba(200, 75, 49, 0.22), rgba(212, 175, 55, 0.1));
+    border-left: 4px solid var(--accent-farm);
+  }
+
+  .pane-header h2 {
+    font-size: 1rem;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pane-tag {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.08);
+    color: var(--text-muted);
+  }
+
+  .pane-body {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+  }
+
+  /* 共通カードスタイル */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 12px;
+  }
+
+  .card-title {
+    font-size: 0.82rem;
+    font-weight: bold;
+    color: #cfd5e0;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .card-title span.ref-note {
+    font-size: 0.68rem;
+    font-weight: normal;
+    color: var(--text-muted);
+  }
+
+  /* 左画面：空間キャンバス */
+  .space-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 270px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid #353c4b;
+    background: #0b0d10;
+  }
+
+  #spaceCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .space-overlay-hud {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .hud-pill {
+    background: rgba(15, 17, 21, 0.82);
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 0.72rem;
+  }
+
+  .hud-bottom {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    background: rgba(15, 17, 21, 0.85);
+    border: 1px solid rgba(255,255,255,0.12);
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 0.74rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* スライダー群 */
+  .slider-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+  }
+
+  @media (max-width: 600px) {
+    .slider-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .control-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+
+  .control-label strong {
+    color: var(--text-main);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent-gold);
+    cursor: pointer;
+    height: 5px;
+  }
+
+  .pole-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.66rem;
+    color: #7d8594;
+  }
+
+  /* バーバル・サンプリング＆色彩共起タグ */
+  .tag-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .v-tag {
+    font-size: 0.73rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: #262b36;
+    border: 1px solid #384050;
+  }
+
+  .v-tag.verb {
+    border-left: 3px solid var(--accent-gold);
+  }
+
+  .v-tag.color-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(255,255,255,0.4);
+  }
+
+  /* 右画面：感情変容マップ＆情緒タグ */
+  .emotion-top-grid {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 650px) {
+    .emotion-top-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .affect-map-wrap {
+    position: relative;
+    width: 100%;
+    height: 210px;
+    background: #12151c;
+    border: 1px solid #353c4b;
+    border-radius: 6px;
+    cursor: crosshair;
+  }
+
+  #affectCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .target-selector {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .target-btn {
+    flex: 1;
+    padding: 5px;
+    font-size: 0.74rem;
+    background: #252a35;
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .target-btn.active {
+    background: rgba(200, 75, 49, 0.25);
+    border-color: var(--accent-farm);
+    color: #fff;
+    font-weight: bold;
+  }
+
+  /* UUDB 6情緒バー */
+  .uudb-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .uudb-row {
+    display: grid;
+    grid-template-columns: 95px 1fr 34px;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.73rem;
+  }
+
+  .uudb-bar-bg {
+    height: 8px;
+    background: #12151c;
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .uudb-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.25s, background-color 0.25s;
+  }
+
+  /* 場の空気（ポアソン回帰）グラフ */
+  .mood-chart-wrap {
+    width: 100%;
+    height: 135px;
+    background: #12151c;
+    border: 1px solid #353c4b;
+    border-radius: 6px;
+    position: relative;
+  }
+
+  #moodCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* 考察・理論解説ボックス */
+  .analysis-box {
+    background: rgba(255, 255, 255, 0.03);
+    border-left: 3px solid var(--accent-gold);
+    padding: 9px 12px;
+    font-size: 0.77rem;
+    color: #d6dbe5;
+    line-height: 1.55;
+  }
+
+  .analysis-box strong {
+    color: var(--accent-gold);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="title-area">
+      <h1>三島由紀夫『愛の渇き』空間把握・感情変容シミュレーター</h1>
+      <p>豊中市旭丘（農園）と服部霊園のトポス対比・知覚変容・対話場の空気推定モデル</p>
+    </div>
+    <div class="mode-badge-group">
+      <button class="btn-export" onclick="copyResearchData()">現在の分析データをコピー</button>
+    </div>
+  </div>
+
+  <!-- 物語の6つの重要局面プリセット -->
+  <div class="timeline-bar" id="timelineBar">
+    <button class="scene-btn active" data-scene="0" onclick="selectScene(0)">
+      <span class="sc-num">PHASE 1｜導入・移動経路</span>
+      <span class="sc-title">岡町駅〜坂道（異物感）</span>
+      <span class="sc-sub">消費空間から閉鎖農園へ・48年型シボレー</span>
+    </button>
+    <button class="scene-btn" data-scene="1" onclick="selectScene(1)">
+      <span class="sc-num">PHASE 2｜日常の農園</span>
+      <span class="sc-title">旭丘の農園と夕日丘の灯</span>
+      <span class="sc-sub">泥臭く濃密な空間・三郎への密かな恋慕</span>
+    </button>
+    <button class="scene-btn" data-scene="2" onclick="selectScene(2)">
+      <span class="sc-num">PHASE 3｜対置される霊園</span>
+      <span class="sc-title">服部霊園の幾何学的静謐</span>
+      <span class="sc-sub">花崗岩と常緑樹・諦念と虚無の透明な知覚</span>
+    </button>
+    <button class="scene-btn" data-scene="3" onclick="selectScene(3)">
+      <span class="sc-num">PHASE 4｜境界侵犯①</span>
+      <span class="sc-title">嫉妬による霊園の汚染</span>
+      <span class="sc-sub">美代への嫉妬・静謐な風景への泥臭さの侵入</span>
+    </button>
+    <button class="scene-btn" data-scene="4" onclick="selectScene(4)">
+      <span class="sc-num">PHASE 5｜境界侵犯②</span>
+      <span class="sc-title">感情凍結・農園の墓地化</span>
+      <span class="sc-sub">決意と冷却・音を失い凍りつく静止画の農園</span>
+    </button>
+    <button class="scene-btn" data-scene="5" onclick="selectScene(5)">
+      <span class="sc-num">PHASE 6｜クライマックス</span>
+      <span class="sc-title">葡萄園の殺害・空間反転</span>
+      <span class="sc-sub">血と土の農園が究極の「霊園＝安息」へ反転</span>
+    </button>
+  </div>
+</header>
+
+<!-- 左右2画面分割：左＝空間把握画面／右＝感情変容画面 -->
+<main class="main-split">
+
+  <!-- ==================== 左画面：空間把握・知覚空間ビュー ==================== -->
+  <section class="pane pane-space">
+    <div class="pane-header">
+      <h2>【空間画面】主観的知覚空間・トポス変容ビュー</h2>
+      <span class="pane-tag">空間計画学・知覚空間論</span>
+    </div>
+
+    <div class="pane-body">
+      <!-- 空間ビジュアルキャンバス -->
+      <div class="space-canvas-wrap">
+        <canvas id="spaceCanvas"></canvas>
+        <div class="space-overlay-hud">
+          <div class="hud-pill" id="hudTopos">知覚モード：農園優位（濃密・粘着）</div>
+          <div class="hud-pill" id="hudElevation">視線高：高台俯瞰（夕日丘遠望）</div>
+        </div>
+        <div class="hud-bottom">
+          <span id="hudSound">聴覚空間：虫の声・土の気配（環境音 48dB）</span>
+          <span id="hudInversion" style="color:var(--accent-cemetery); font-weight:bold;">空間反転度：0%</span>
+        </div>
+      </div>
+
+      <!-- 空間パラメータ操作（研究計画書 ＋ 家本論文 空間情緒4尺度） -->
+      <div class="card">
+        <div class="card-title">
+          <span>空間知覚パラメータ操作（操作すると右の感情画面にも波及）</span>
+          <span class="ref-note">家本(1995) 空間情緒4尺度・視点高</span>
+        </div>
+        <div class="slider-grid">
+          <div class="control-item">
+            <div class="control-label">
+              <span>トポス知覚軸（農園 ⇄ 霊園）</span>
+              <strong id="valTopos">20%</strong>
+            </div>
+            <input type="range" id="sliderTopos" min="0" max="100" value="20" oninput="onSpaceInput()">
+            <div class="pole-labels"><span>農園（泥臭・濃密）</span><span>霊園（幾何学・静謐）</span></div>
+          </div>
+
+          <div class="control-item">
+            <div class="control-label">
+              <span>閉鎖・圧迫感 ⇄ 開放感</span>
+              <strong id="valEnclosure">65%</strong>
+            </div>
+            <input type="range" id="sliderEnclosure" min="0" max="100" value="65" oninput="onSpaceInput()">
+            <div class="pole-labels"><span>開放的・透明</span><span>閉鎖的・粘着質</span></div>
+          </div>
+
+          <div class="control-item">
+            <div class="control-label">
+              <span>視線角度（高台俯瞰 ⇄ 土壌凝視）</span>
+              <strong id="valGaze">35%</strong>
+            </div>
+            <input type="range" id="sliderGaze" min="0" max="100" value="35" oninput="onSpaceInput()">
+            <div class="pole-labels"><span>高台遠望（夕日丘の灯）</span><span>地面・対象への凝視</span></div>
+          </div>
+
+          <div class="control-item">
+            <div class="control-label">
+              <span>聴覚遮断・無音化（静止画化）</span>
+              <strong id="valSilence">15%</strong>
+            </div>
+            <input type="range" id="sliderSilence" min="0" max="100" value="15" oninput="onSpaceInput()">
+            <div class="pole-labels"><span>生々しい環境音</span><span>完全無音（凍結）</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- バーバル・サンプリング法＆色彩語彙共起（家本論文 ＋ 計量テキスト分析） -->
+      <div class="card">
+        <div class="card-title">
+          <span>知覚される色彩語彙・喚起される行動動詞</span>
+          <span class="ref-note">バーバル・サンプリング法 / 共起語彙</span>
+        </div>
+        <div class="tag-cloud" id="spaceTags"></div>
+      </div>
+
+      <!-- 空間変容の学術的解釈 -->
+      <div class="analysis-box" id="spaceAnalysisText"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 右画面：登場人物の感情変容・場の空気ビュー ==================== -->
+  <section class="pane pane-emotion">
+    <div class="pane-header">
+      <h2>【感情画面】杉本悦子の感情変容・対話場の空気ビュー</h2>
+      <span class="pane-tag">感性工学・感情-空間連合</span>
+    </div>
+
+    <div class="pane-body">
+      <!-- 2D感情ベクトルマップ ＋ UUDB情緒タグ6項目 -->
+      <div class="emotion-top-grid">
+        <div class="card" style="display:flex; flex-direction:column;">
+          <div class="card-title">
+            <span>悦子の感情座標</span>
+            <span class="ref-note">ドラッグ操作可</span>
+          </div>
+          <div class="affect-map-wrap">
+            <canvas id="affectCanvas"></canvas>
+          </div>
+          <div style="font-size:0.68rem; color:var(--text-muted); margin-top:5px; text-align:center;">
+            横：愛欲・執着 ⇄ 諦念・虚無 ／ 縦：情動高ぶり ⇄ 冷却
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>対人情緒パラメータ（UUDB尺度）</span>
+            <span class="ref-note">近藤・釜島(2015)</span>
+          </div>
+          <div class="target-selector">
+            <button class="target-btn active" data-target="saburo" onclick="selectTarget('saburo')">対 三郎（園丁）</button>
+            <button class="target-btn" data-target="yakichi" onclick="selectTarget('yakichi')">対 弥吉（舅）</button>
+            <button class="target-btn" data-target="miyo" onclick="selectTarget('miyo')">対 美代（女中）</button>
+          </div>
+          <div class="uudb-list" id="uudbBars"></div>
+        </div>
+      </div>
+
+      <!-- 感情パラメータ手動スライダー -->
+      <div class="card">
+        <div class="card-title">
+          <span>感情ベクトル操作（操作すると左の空間画面の風景が変質）</span>
+          <span class="ref-note">澤田(2025) 感情-空間双方向性</span>
+        </div>
+        <div class="slider-grid">
+          <div class="control-item">
+            <div class="control-label">
+              <span>愛欲・執着（狂気） ⇄ 諦念・虚無（静謐）</span>
+              <strong id="valVectorX">25%</strong>
+            </div>
+            <input type="range" id="sliderVectorX" min="0" max="100" value="25" oninput="onEmotionInput()">
+            <div class="pole-labels"><span>他者への渦巻き（愛欲）</span><span>内面への沈潜（虚無）</span></div>
+          </div>
+
+          <div class="control-item">
+            <div class="control-label">
+              <span>感情の温度（冷却・凍結 ⇄ 情動・嫉妬）</span>
+              <strong id="valVectorY">60%</strong>
+            </div>
+            <input type="range" id="sliderVectorY" min="0" max="100" value="60" oninput="onEmotionInput()">
+            <div class="pole-labels"><span>極限の冷却・無感覚</span><span>激しい熱・嫉妬・殺意</span></div>
+          </div>
+
+          <div class="control-item">
+            <div class="control-label">
+              <span>悦子の支配度 Dominance (Dm_L)</span>
+              <strong id="valDomL">4.2</strong>
+            </div>
+            <input type="range" id="sliderDomL" min="1" max="7" step="0.1" value="4.2" oninput="onEmotionInput()">
+            <div class="pole-labels"><span>1: 服従・受動</span><span>7: 支配・攻撃</span></div>
+          </div>
+
+          <div class="control-item">
+            <div class="control-label">
+              <span>対話相手の支配度 Dominance (Dm_R)</span>
+              <strong id="valDomR">3.5</strong>
+            </div>
+            <input type="range" id="sliderDomR" min="1" max="7" step="0.1" value="3.5" oninput="onEmotionInput()">
+            <div class="pole-labels"><span>1: 無垢・受動</span><span>7: 抑圧・挑発</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 場の空気（緊張・破局指数）ポアソン回帰推定推移 -->
+      <div class="card">
+        <div class="card-title">
+          <span>「場の空気」悪化・破局臨界推定（ポアソン回帰モデル応用）</span>
+          <span class="ref-note" id="moodScoreBadge">推定緊張カウント: 3.2 / 閾値 4.0</span>
+        </div>
+        <div class="mood-chart-wrap">
+          <canvas id="moodCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- 感情と空間の相関解説 -->
+      <div class="analysis-box" id="emotionAnalysisText"></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ============================================================================
+// データ定義：物語6フェーズのプリセットと学術パラメータ
+// ============================================================================
+const SCENES = [
+  {
+    name: "PHASE 1：岡町駅〜坂道（移動経路と異物感）",
+    topos: 30,       // 0:農園 〜 100:霊園
+    enclosure: 45,   // 閉鎖・圧迫感
+    gaze: 25,        // 0:高台遠望 〜 100:対象凝視
+    silence: 20,     // 無音化
+    vecX: 35,        // 0:愛欲・執着 〜 100:諦念・虚無
+    vecY: 50,        // 0:冷却 〜 100:情動高ぶり
+    domL: 3.8,
+    domR: 4.5,
+    target: "yakichi",
+    inversion: 0,
+    specialFeature: "chevrolet",
+    colors: [
+      { name: "真珠色（48年型シボレー）", hex: "#f0efe9" },
+      { name: "水色（人工的記号）", hex: "#7cc6fe" },
+      { name: "商店街の埃色", hex: "#8c7f70" },
+      { name: "坂道の乾いた土", hex: "#9e7b56" }
+    ],
+    verbs: ["歩く", "登る", "離れる", "見る", "すれ違う", "閉じこもる"],
+    spaceNote: "【移動経路の変容】阪急岡町駅前の消費空間から坂道を上り、閉鎖空間である旭丘の農園へ至る境界領域。駅前に現れる『真珠色と水色の48年型シボレー』の人工的な色彩が、戦後地方のリアルな風景の中で異質な記号として際立ちます。",
+    emotionNote: "【感情と空間位置の連合】都市の雑踏から高台の閉鎖空間へ移動する過程で、外部世界への違和感（不安感）と、これから身を置く農園への諦念が交錯しています。"
+  },
+  {
+    name: "PHASE 2：旭丘の農園・日常（泥臭さと恋慕）",
+    topos: 12,
+    enclosure: 72,
+    gaze: 68,
+    silence: 10,
+    vecX: 15,
+    vecY: 74,
+    domL: 3.6,
+    domR: 3.2,
+    target: "saburo",
+    inversion: 0,
+    specialFeature: "farm_daily",
+    colors: [
+      { name: "湿った黒土", hex: "#3d2b1f" },
+      { name: "濃密な緑葉", hex: "#2e5a36" },
+      { name: "日焼けした肌・汗", hex: "#b5653b" },
+      { name: "夕日丘の灯火（遠景）", hex: "#f5b041" }
+    ],
+    verbs: ["覗く", "隠す", "働く", "渇く", "見下ろす", "触れる"],
+    spaceNote: "【農園の濃密さと高低差】土と植物が密集する泥臭い農園。高台から眼下に広がる『府営住宅（夕日丘方面）の灯火』との物理的距離感・高低差が、悦子の孤立した視線と身体感覚を際立たせます。",
+    emotionNote: "【他者への渦巻き】園丁・三郎への密かな恋慕が感情のベクトルを外側へ渦巻かせ、空間は粘着質で閉塞的な密度を帯びて悦子に迫ります。"
+  },
+  {
+    name: "PHASE 3：服部霊園の散策（幾何学的静謐）",
+    topos: 92,
+    enclosure: 15,
+    gaze: 20,
+    silence: 65,
+    vecX: 88,
+    vecY: 28,
+    domL: 4.5,
+    domR: 4.2,
+    target: "yakichi",
+    inversion: 0,
+    specialFeature: "cemetery_pure",
+    colors: [
+      { name: "花崗岩の白灰", hex: "#cfd6dc" },
+      { name: "常緑樹の深緑", hex: "#1b4332" },
+      { name: "透明な秋空", hex: "#8ecae6" },
+      { name: "乾いた砂利道", hex: "#adb5bd" }
+    ],
+    verbs: ["落ち着く", "考える", "見渡す", "静まる", "立ち止まる", "透き通る"],
+    spaceNote: "【幾何学的静謐と色彩対比】農園の泥臭さに対置される服部霊園。直線的な散歩道、花崗岩の墓石、常緑樹の木立の配置が、透明な広がりと明晰な輪郭をもたらします。",
+    emotionNote: "【内面への沈潜】感情が諦念・虚無へと近づくとき、家本論文の『開放感・安定感』が高まり、世界は透明で静謐な静止空間として知覚されます。"
+  },
+  {
+    name: "PHASE 4：境界侵犯①（嫉妬による霊園の汚染）",
+    topos: 65,
+    enclosure: 68,
+    gaze: 82,
+    silence: 25,
+    vecX: 18,
+    vecY: 92,
+    domL: 5.8,
+    domR: 4.9,
+    target: "miyo",
+    inversion: 15,
+    specialFeature: "cemetery_invaded",
+    colors: [
+      { name: "濁った灰褐色", hex: "#6c584c" },
+      { name: "嫉妬の暗赤", hex: "#9e2a2b" },
+      { name: "歪んだ墓石の影", hex: "#495057" },
+      { name: "熱を帯びた空気", hex: "#bc4749" }
+    ],
+    verbs: ["睨む", "責める", "乱れる", "迫る", "暴く", "苛立つ"],
+    spaceNote: "【霊園への泥臭さの侵入】本来は静謐な霊園の散策中であっても、三郎と美代の関係への嫉妬が意識に浮上した瞬間、幾何学的な静けさは破られ、現実の泥臭さと圧迫感が空間を侵食します。",
+    emotionNote: "【場の空気の急激な悪化】悦子の支配度(Dm_L)と覚醒度(Ar)が急上昇し、対話者との情緒のズレが拡大。ポアソン回帰モデルにおける『場の空気悪化閾値(4.0)』を大きく超過します。"
+  },
+  {
+    name: "PHASE 5：境界侵犯②（感情凍結・農園の墓地化）",
+    topos: 42,
+    enclosure: 80,
+    gaze: 50,
+    silence: 95,
+    vecX: 78,
+    vecY: 8,
+    domL: 6.4,
+    domR: 2.8,
+    target: "saburo",
+    inversion: 55,
+    specialFeature: "farm_frozen",
+    colors: [
+      { name: "凍てつく鉛色", hex: "#5c677d" },
+      { name: "無音の蒼白", hex: "#b8c0ff" },
+      { name: "冷え切った土", hex: "#333533" },
+      { name: "鋼の刃の銀", hex: "#e5e5e5" }
+    ],
+    verbs: ["凍る", "閉じる", "黙る", "決意する", "見据える", "断ち切る"],
+    spaceNote: "【農園の静止画化・聴覚遮断】農園のなかにいながら悦子の感情が極限まで冷え切る瞬間、濃密だったはずの農園がすべての音を失い（聴覚マスキング）、墓地のように凍りついた静止画として知覚されます。",
+    emotionNote: "【極限の冷却と高支配度】情動の熱(Y)が極小化する一方、対象を完全に支配・完結させようとする意志(Dm_L)が極大化し、空間の反転準備が整います。"
+  },
+  {
+    name: "PHASE 6：クライマックス（葡萄園の殺害・空間の完全反転）",
+    topos: 98,
+    enclosure: 10,
+    gaze: 15,
+    silence: 100,
+    vecX: 98,
+    vecY: 15,
+    domL: 7.0,
+    domR: 1.0,
+    target: "saburo",
+    inversion: 100,
+    specialFeature: "climax_inversion",
+    colors: [
+      { name: "鮮血の深紅", hex: "#a4161a" },
+      { name: "究極の安息の白", hex: "#f8f9fa" },
+      { name: "透明な虚無", hex: "#caf0f8" },
+      { name: "葡萄園の漆黒", hex: "#101419" }
+    ],
+    verbs: ["打ち据える", "解放される", "安らぐ", "完結する", "透き通る", "眠る"],
+    spaceNote: "【空間の意味の180度転換】物理的座標は『血と土にまみれた葡萄園（農園）』でありながら、破滅的行為を完遂した瞬間、悦子の主観においてその場所こそが一切の苦悩から解放された『究極の霊園（＝完全な静謐と安息の場）』へと反転します。",
+    emotionNote: "【渇望の消滅と完全な静謐】あらゆる執着と葛藤が消滅し、対話の場の緊張カウントもゼロへ収束。主観的認知空間が物理的環境を完全に書き換えた極致です。"
+  }
+];
+
+// 現在のシミュレーション状態
+let state = {
+  sceneIndex: 0,
+  topos: 30,
+  enclosure: 45,
+  gaze: 25,
+  silence: 20,
+  vecX: 35,
+  vecY: 50,
+  domL: 3.8,
+  domR: 4.5,
+  target: "yakichi",
+  inversion: 0,
+  specialFeature: "chevrolet"
+};
+
+// 初期化
+window.addEventListener("DOMContentLoaded", () => {
+  initAffectMapInteraction();
+  selectScene(0);
+  window.addEventListener("resize", () => {
+    renderAll();
+  });
+});
+
+// ============================================================================
+// シーン選択＆双方向連動ロジック
+// ============================================================================
+function selectScene(idx) {
+  state.sceneIndex = idx;
+  const sc = SCENES[idx];
+  state.topos = sc.topos;
+  state.enclosure = sc.enclosure;
+  state.gaze = sc.gaze;
+  state.silence = sc.silence;
+  state.vecX = sc.vecX;
+  state.vecY = sc.vecY;
+  state.domL = sc.domL;
+  state.domR = sc.domR;
+  state.target = sc.target;
+  state.inversion = sc.inversion;
+  state.specialFeature = sc.specialFeature;
+
+  document.querySelectorAll(".scene-btn").forEach((btn, i) => {
+    btn.classList.toggle("active", i === idx);
+  });
+  document.querySelectorAll(".target-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.target === state.target);
+  });
+
+  syncSlidersFromState();
+  renderAll();
+}
+
+function selectTarget(targetKey) {
+  state.target = targetKey;
+  document.querySelectorAll(".target-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.target === targetKey);
+  });
+  // 相手に応じた典型的な支配度・反応調整
+  if (targetKey === "saburo") {
+    state.domR = 3.0;
+  } else if (targetKey === "yakichi") {
+    state.domR = 5.2;
+  } else if (targetKey === "miyo") {
+    state.domR = 4.4;
+    state.vecY = Math.min(100, state.vecY + 15);
+  }
+  syncSlidersFromState();
+  renderAll();
+}
+
+// 左（空間）操作 → 右（感情）への連動
+function onSpaceInput() {
+  state.topos = Number(document.getElementById("sliderTopos").value);
+  state.enclosure = Number(document.getElementById("sliderEnclosure").value);
+  state.gaze = Number(document.getElementById("sliderGaze").value);
+  state.silence = Number(document.getElementById("sliderSilence").value);
+
+  // 空間から感情への双方向フィードバック（家本・澤田論文モデル）
+  // 霊園寄り(topos高)なら虚無・静謐(vecX高)へ、閉鎖感(enclosure高)なら愛欲・執着(vecX低)へ引き寄せられる
+  state.vecX = Math.round(state.topos * 0.7 + (100 - state.enclosure) * 0.3);
+  // 無音化(silence高)なら感情が冷却(vecY低)、視線凝視(gaze高)なら情動高ぶり(vecY高)
+  state.vecY = Math.round(Math.max(5, Math.min(98, state.gaze * 0.65 + (100 - state.silence) * 0.35)));
+  // 反転度の計算（農園的な要素と極限の静謐・無音が同居すると反転度が上がる）
+  state.inversion = (state.silence > 75 && state.vecX > 70) ? Math.round((state.silence + state.vecX - 140) * 1.6) : 0;
+  state.inversion = Math.max(0, Math.min(100, state.inversion));
+
+  syncSlidersFromState();
+  renderAll();
+}
+
+// 右（感情）操作 → 左（空間）への連動
+function onEmotionInput() {
+  state.vecX = Number(document.getElementById("sliderVectorX").value);
+  state.vecY = Number(document.getElementById("sliderVectorY").value);
+  state.domL = Number(document.getElementById("sliderDomL").value);
+  state.domR = Number(document.getElementById("sliderDomR").value);
+
+  // 感情から空間知覚への変容（研究計画書の核心仮説）
+  // 虚無・静謐(vecX高)に傾くと、物理的場所に関わらず霊園的な透明・幾何学知覚(topos高)へシフト
+  state.topos = Math.round(state.vecX * 0.85 + (100 - state.vecY) * 0.15);
+  // 情動・執着(vecX低 & vecY高)が強いと閉鎖感・粘着質(enclosure高)が増大
+  state.enclosure = Math.round((100 - state.vecX) * 0.55 + state.vecY * 0.45);
+  // 感情が極限まで冷える(vecY低)と聴覚遮断(silence高)が発生
+  state.silence = Math.round(Math.max(5, (100 - state.vecY) * 0.9));
+  // 対象への執着が強いと視線が一点凝視(gaze高)になる
+  state.gaze = Math.round((100 - state.vecX) * 0.6 + state.vecY * 0.4);
+
+  // クライマックス反転判定（支配度極大＋極限冷却＋虚無完結）
+  if (state.domL >= 6.2 && state.vecX >= 80 && state.vecY <= 25) {
+    state.inversion = Math.min(100, Math.round((state.vecX - 75) * 4));
+  } else if (state.silence > 80 && state.vecX > 75) {
+    state.inversion = 50;
+  } else {
+    state.inversion = 0;
+  }
+
+  syncSlidersFromState();
+  renderAll();
+}
+
+function syncSlidersFromState() {
+  document.getElementById("sliderTopos").value = state.topos;
+  document.getElementById("valTopos").textContent = state.topos + "%";
+
+  document.getElementById("sliderEnclosure").value = state.enclosure;
+  document.getElementById("valEnclosure").textContent = state.enclosure + "%";
+
+  document.getElementById("sliderGaze").value = state.gaze;
+  document.getElementById("valGaze").textContent = state.gaze + "%";
+
+  document.getElementById("sliderSilence").value = state.silence;
+  document.getElementById("valSilence").textContent = state.silence + "%";
+
+  document.getElementById("sliderVectorX").value = state.vecX;
+  document.getElementById("valVectorX").textContent = state.vecX + "%";
+
+  document.getElementById("sliderVectorY").value = state.vecY;
+  document.getElementById("valVectorY").textContent = state.vecY + "%";
+
+  document.getElementById("sliderDomL").value = state.domL;
+  document.getElementById("valDomL").textContent = state.domL.toFixed(1);
+
+  document.getElementById("sliderDomR").value = state.domR;
+  document.getElementById("valDomR").textContent = state.domR.toFixed(1);
+}
+
+// ============================================================================
+// 描画統括
+// ============================================================================
+function renderAll() {
+  drawSpaceCanvas();
+  updateSpaceMetadata();
+  drawAffectMap();
+  updateUUDBAndMood();
+}
+
+// ============================================================================
+// 1. 左画面：主観的知覚空間キャンバス描画
+// ============================================================================
+function drawSpaceCanvas() {
+  const canvas = document.getElementById("spaceCanvas");
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+  const W = rect.width;
+  const H = rect.height;
+
+  const cemeteryRatio = state.topos / 100; // 0:農園 〜 1:霊園
+  const farmRatio = 1 - cemeteryRatio;
+  const heatRatio = state.vecY / 100;
+  const invRatio = state.inversion / 100;
+
+  // 背景空グラデーション（農園の蒸せる夜/夕暮れ ⇄ 霊園の透明な白青空）
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.65);
+  if (invRatio > 0.7) {
+    // クライマックス反転：鮮血の赤と究極の白・透明感
+    skyGrad.addColorStop(0, "#101824");
+    skyGrad.addColorStop(0.5, "#3b1d2a");
+    skyGrad.addColorStop(1, "#d8e2dc");
+  } else {
+    const rTop = Math.round(28 * farmRatio + 35 * cemeteryRatio + 40 * heatRatio);
+    const gTop = Math.round(22 * farmRatio + 68 * cemeteryRatio);
+    const bTop = Math.round(26 * farmRatio + 105 * cemeteryRatio);
+    const rBot = Math.round(95 * farmRatio + 165 * cemeteryRatio + 35 * heatRatio);
+    const gBot = Math.round(52 * farmRatio + 195 * cemeteryRatio);
+    const bBot = Math.round(42 * farmRatio + 215 * cemeteryRatio);
+    skyGrad.addColorStop(0, `rgb(${rTop},${gTop},${bTop})`);
+    skyGrad.addColorStop(1, `rgb(${rBot},${gBot},${bBot})`);
+  }
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // 地平線（高台からの俯瞰角度 gaze に応じて上下する：澤田論文の垂直空間連合）
+  const horizonY = H * (0.38 + (1 - state.gaze / 100) * 0.22);
+
+  // 遠景：眼下に広がる「府営住宅（夕日丘方面）の灯火」
+  if (state.gaze < 75) {
+    const townAlpha = Math.max(0, (75 - state.gaze) / 75) * 0.85;
+    ctx.save();
+    ctx.fillStyle = `rgba(18, 22, 30, ${townAlpha})`;
+    ctx.fillRect(0, horizonY - 12, W, 24);
+    for (let i = 0; i < 42; i++) {
+      const lx = (i * 37) % W;
+      const ly = horizonY - 6 + ((i * 13) % 14);
+      ctx.fillStyle = i % 3 === 0 ? `rgba(255, 210, 90, ${townAlpha})` : `rgba(245, 160, 60, ${townAlpha * 0.7})`;
+      ctx.fillRect(lx, ly, 3, 2);
+    }
+    ctx.restore();
+  }
+
+  // 地面ベース（土の黒褐色 ⇄ 花崗岩の白灰）
+  const groundGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+  const grR = Math.round(58 * farmRatio + 155 * cemeteryRatio);
+  const grG = Math.round(38 * farmRatio + 162 * cemeteryRatio);
+  const grB = Math.round(28 * farmRatio + 170 * cemeteryRatio);
+  groundGrad.addColorStop(0, `rgb(${grR},${grG},${grB})`);
+  groundGrad.addColorStop(1, invRatio > 0.7 ? "#2b090c" : `rgb(${Math.round(grR*0.55)},${Math.round(grG*0.55)},${Math.round(grB*0.55)})`);
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, horizonY, W, H - horizonY);
+
+  // 要素A：服部霊園の幾何学的構造（直線的な散歩道・花崗岩の墓石・常緑樹）
+  if (cemeteryRatio > 0.15) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (cemeteryRatio - 0.1) * 1.15);
+
+    // 直線的な散歩道（一点透視パース）
+    ctx.fillStyle = "#cfd6dc";
+    ctx.beginPath();
+    ctx.moveTo(W * 0.46, horizonY);
+    ctx.lineTo(W * 0.54, horizonY);
+    ctx.lineTo(W * 0.78, H);
+    ctx.lineTo(W * 0.22, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // 幾何学的に配置された花崗岩の墓石と常緑樹
+    const cols = [-3, -2, -1, 1, 2, 3];
+    for (let row = 1; row <= 4; row++) {
+      const t = row / 4.5;
+      const y = horizonY + (H - horizonY) * Math.pow(t, 1.3);
+      const scale = 0.25 + t * 0.85;
+      cols.forEach(c => {
+        const x = W * 0.5 + c * (48 * scale + 18);
+        // 花崗岩の墓石
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillRect(x - 6 * scale, y - 22 * scale, 12 * scale, 22 * scale);
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillRect(x - 8 * scale, y - 4 * scale, 16 * scale, 4 * scale);
+
+        // 常緑樹の木立（円錐シルエット）
+        if (Math.abs(c) === 2) {
+          ctx.fillStyle = "#1b4332";
+          ctx.beginPath();
+          ctx.moveTo(x + 14 * scale, y - 38 * scale);
+          ctx.lineTo(x + 22 * scale, y);
+          ctx.lineTo(x + 6 * scale, y);
+          ctx.closePath();
+          ctx.fill();
+        }
+      });
+    }
+    ctx.restore();
+  }
+
+  // 要素B：旭丘の農園（うねる土壌・葡萄棚・密集する植物）
+  if (farmRatio > 0.15) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (farmRatio - 0.1) * 1.15);
+
+    // うねる畝（泥臭い曲線）
+    ctx.strokeStyle = "#2b1d14";
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 8; i++) {
+      const yBase = horizonY + 12 + i * ((H - horizonY) / 7);
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 20) {
+        const wave = Math.sin(x * 0.03 + i) * (5 + heatRatio * 6);
+        if (x === 0) ctx.moveTo(x, yBase + wave);
+        else ctx.lineTo(x, yBase + wave);
+      }
+      ctx.stroke();
+    }
+
+    // 葡萄棚・密集する植物（閉鎖感 enclosure に応じて迫り出す）
+    const density = 6 + Math.round((state.enclosure / 100) * 12);
+    for (let i = 0; i < density; i++) {
+      const side = i % 2 === 0 ? 1 : -1;
+      const bx = side === 1 ? (i * 23) % (W * 0.42) : W - ((i * 23) % (W * 0.42));
+      const by = horizonY + 15 + ((i * 31) % (H - horizonY - 10));
+      const rad = 18 + (state.enclosure / 100) * 26;
+      ctx.fillStyle = i % 3 === 0 ? "#24472b" : "#386641";
+      ctx.beginPath();
+      ctx.arc(bx, by, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 特殊記号1：Phase 1の「真珠色と水色の48年型シボレー」
+  if (state.specialFeature === "chevrolet") {
+    ctx.save();
+    const cx = W * 0.52;
+    const cy = H * 0.76;
+    // 車体（水色と真珠色のツートン）
+    ctx.fillStyle = "#7cc6fe";
+    ctx.beginPath();
+    ctx.roundRect(cx - 55, cy - 18, 110, 24, 8);
+    ctx.fill();
+    ctx.fillStyle = "#f4f3ee";
+    ctx.beginPath();
+    ctx.roundRect(cx - 34, cy - 32, 66, 16, 6);
+    ctx.fill();
+    // タイヤ
+    ctx.fillStyle = "#111";
+    ctx.beginPath();
+    ctx.arc(cx - 32, cy + 7, 9, 0, Math.PI * 2);
+    ctx.arc(cx + 32, cy + 7, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.font = "10px sans-serif";
+    ctx.fillText("48年型シボレー（異質な人工色彩）", cx - 72, cy - 38);
+    ctx.restore();
+  }
+
+  // 特殊記号2：Phase 6の「血と安息の反転オーバーレイ」
+  if (invRatio > 0.3) {
+    ctx.save();
+    const glow = ctx.createRadialGradient(W * 0.5, H * 0.55, 10, W * 0.5, H * 0.55, W * 0.55);
+    glow.addColorStop(0, `rgba(255, 255, 255, ${invRatio * 0.55})`);
+    glow.addColorStop(0.5, `rgba(164, 22, 26, ${invRatio * 0.35})`);
+    glow.addColorStop(1, "rgba(15, 23, 42, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  // 閉鎖感・圧迫感の周辺減光（ヴィネット効果：家本論文の閉鎖・圧迫スケール）
+  const vigAlpha = (state.enclosure / 100) * 0.72;
+  if (vigAlpha > 0.05) {
+    const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.22, W * 0.5, H * 0.5, W * 0.65);
+    vig.addColorStop(0, "rgba(0,0,0,0)");
+    vig.addColorStop(1, `rgba(8, 6, 6, ${vigAlpha})`);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // 聴覚空間の可視化（無音化が低いときは音の波紋、高いときは水平凍結線）
+  ctx.save();
+  if (state.silence < 70) {
+    const waveAlpha = (1 - state.silence / 70) * 0.45;
+    ctx.strokeStyle = `rgba(212, 175, 55, ${waveAlpha})`;
+    ctx.lineWidth = 1.2;
+    for (let r = 1; r <= 3; r++) {
+      ctx.beginPath();
+      ctx.arc(W - 36, 48, r * 9, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else {
+    ctx.strokeStyle = "rgba(142, 202, 230, 0.65)";
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(16, H * 0.5);
+    ctx.lineTo(W - 16, H * 0.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function updateSpaceMetadata() {
+  const sc = SCENES[state.sceneIndex];
+  const hudTopos = document.getElementById("hudTopos");
+  const hudElevation = document.getElementById("hudElevation");
+  const hudSound = document.getElementById("hudSound");
+  const hudInversion = document.getElementById("hudInversion");
+
+  if (state.inversion >= 70) {
+    hudTopos.textContent = "知覚モード：完全反転（農園＝究極の霊園）";
+    hudTopos.style.borderColor = "#f8f9fa";
+  } else if (state.topos >= 65) {
+    hudTopos.textContent = "知覚モード：霊園優位（幾何学・透明）";
+    hudTopos.style.borderColor = "var(--accent-cemetery)";
+  } else if (state.topos <= 35) {
+    hudTopos.textContent = "知覚モード：農園優位（濃密・泥臭）";
+    hudTopos.style.borderColor = "var(--accent-farm)";
+  } else {
+    hudTopos.textContent = "知覚モード：境界侵犯（二空間の混交）";
+    hudTopos.style.borderColor = "var(--accent-gold)";
+  }
+
+  hudElevation.textContent = state.gaze < 45
+    ? "視線高：高台俯瞰（夕日丘の灯火を遠望）"
+    : "視線高：局所凝視（対象・土壌へ密着）";
+
+  const db = Math.round(52 * (1 - state.silence / 100));
+  hudSound.textContent = state.silence >= 80
+    ? "聴覚空間：完全無音（音が消え静止画化）"
+    : `聴覚空間：環境音知覚（約 ${db}dB）`;
+
+  hudInversion.textContent = `空間反転度：${state.inversion}%`;
+
+  // 色彩語彙・行動動詞タグの生成
+  const tagContainer = document.getElementById("spaceTags");
+  tagContainer.innerHTML = "";
+
+  sc.colors.forEach(c => {
+    const span = document.createElement("span");
+    span.className = "v-tag color-chip";
+    span.innerHTML = `<i class="swatch" style="background:${c.hex}"></i>${c.name}`;
+    tagContainer.appendChild(span);
+  });
+
+  sc.verbs.forEach(v => {
+    const span = document.createElement("span");
+    span.className = "v-tag verb";
+    span.textContent = `動詞：${v}`;
+    tagContainer.appendChild(span);
+  });
+
+  document.getElementById("spaceAnalysisText").innerHTML = sc.spaceNote;
+}
+
+// ============================================================================
+// 2. 右画面：2D感情マップ ＆ UUDB情緒6項目 ＆ 場の空気ポアソン回帰
+// ============================================================================
+function drawAffectMap() {
+  const canvas = document.getElementById("affectCanvas");
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+  const W = rect.width;
+  const H = rect.height;
+
+  // 背景象限グラデーション
+  ctx.fillStyle = "#12151c";
+  ctx.fillRect(0, 0, W, H);
+
+  // 左上（愛欲×情動高ぶり＝赤）、右下（虚無×冷却＝青）
+  const g1 = ctx.createRadialGradient(0, 0, 5, 0, 0, W * 0.7);
+  g1.addColorStop(0, "rgba(200, 75, 49, 0.32)");
+  g1.addColorStop(1, "rgba(200, 75, 49, 0)");
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, W, H);
+
+  const g2 = ctx.createRadialGradient(W, H, 5, W, H, W * 0.7);
+  g2.addColorStop(0, "rgba(100, 181, 246, 0.28)");
+  g2.addColorStop(1, "rgba(100, 181, 246, 0)");
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, W, H);
+
+  // 軸線
+  ctx.strokeStyle = "#323949";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(W / 2, 8);
+  ctx.lineTo(W / 2, H - 8);
+  ctx.moveTo(8, H / 2);
+  ctx.lineTo(W - 8, H / 2);
+  ctx.stroke();
+
+  // 象限ラベル
+  ctx.fillStyle = "#8892a4";
+  ctx.font = "10px sans-serif";
+  ctx.fillText("愛欲・嫉妬（熱）", 8, 16);
+  ctx.fillText("虚無・静謐", W - 58, 16);
+  ctx.fillText("執着・鬱積", 8, H - 8);
+  ctx.fillText("凍結・安息（冷）", W - 82, H - 8);
+
+  // 現在の悦子プロット位置
+  const px = (state.vecX / 100) * (W - 24) + 12;
+  const py = ((100 - state.vecY) / 100) * (H - 24) + 12;
+
+  ctx.beginPath();
+  ctx.arc(px, py, 13, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(212, 175, 55, 0.25)";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(px, py, 6, 0, Math.PI * 2);
+  ctx.fillStyle = "#d4af37";
+  ctx.fill();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 10px sans-serif";
+  ctx.fillText("悦子", Math.min(W - 28, px + 9), Math.max(14, py + 3));
+}
+
+// 2D感情マップのドラッグ操作
+function initAffectMapInteraction() {
+  const canvas = document.getElementById("affectCanvas");
+  let dragging = false;
+
+  const updateFromEvent = (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const rx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const ry = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+
+    state.vecX = Math.round(rx * 100);
+    state.vecY = Math.round((1 - ry) * 100);
+    syncSlidersFromState();
+    onEmotionInput();
+  };
+
+  canvas.addEventListener("mousedown", (e) => { dragging = true; updateFromEvent(e); });
+  window.addEventListener("mousemove", (e) => { if (dragging) updateFromEvent(e); });
+  window.addEventListener("mouseup", () => { dragging = false; });
+
+  canvas.addEventListener("touchstart", (e) => { dragging = true; updateFromEvent(e); }, { passive: true });
+  window.addEventListener("touchmove", (e) => { if (dragging) updateFromEvent(e); }, { passive: true });
+  window.addEventListener("touchend", () => { dragging = false; });
+}
+
+// UUDB 6情緒タグ値とポアソン回帰「場の空気」推移の計算・描画
+function updateUUDBAndMood() {
+  // 1〜7スケールへの変換（近藤・釜島論文 2.2節）
+  const pl = Math.max(1, Math.min(7, 2.2 + (state.vecX / 100) * 2.5 - (state.vecY / 100) * 1.2)); // 快活度
+  const ar = Math.max(1, Math.min(7, 1.2 + (state.vecY / 100) * 5.6));                           // 覚醒度
+  const dm = state.domL;                                                                        // 支配度
+  const cr = Math.max(1, Math.min(7, 4.8 - Math.abs(state.domL - state.domR) * 0.7));           // 信頼度
+  const intr = Math.max(1, Math.min(7, 1.5 + ((100 - state.vecX) / 100) * 5.2));                // 関心度
+  const ps = Math.max(1, Math.min(7, 2.0 + (state.vecX / 100) * 3.0 - (state.enclosure / 100) * 1.4)); // 肯定度
+
+  const items = [
+    { label: "快活度 (Pl)", val: pl, color: "#4cc9f0" },
+    { label: "覚醒度 (Ar)", val: ar, color: "#f72585" },
+    { label: "支配度 (Dm)", val: dm, color: "#d4af37" },
+    { label: "信頼度 (Cr)", val: cr, color: "#43aa8b" },
+    { label: "関心度 (In)", val: intr, color: "#f8961e" },
+    { label: "肯定度 (Ps)", val: ps, color: "#90be6d" }
+  ];
+
+  const container = document.getElementById("uudbBars");
+  container.innerHTML = "";
+  items.forEach(it => {
+    const pct = ((it.val - 1) / 6) * 100;
+    const row = document.createElement("div");
+    row.className = "uudb-row";
+    row.innerHTML = `
+      <span style="color:#cfd5e0;">${it.label}</span>
+      <div class="uudb-bar-bg">
+        <div class="uudb-bar-fill" style="width:${pct}%; background:${it.color};"></div>
+      </div>
+      <strong style="text-align:right;">${it.val.toFixed(1)}</strong>
+    `;
+    container.appendChild(row);
+  });
+
+  // ポアソン回帰モデル応用（近藤・釜島論文 モデル2・3：支配度交互作用と情緒ズレ）
+  const domDiff = Math.abs(state.domL - state.domR);
+  const rawLogLambda = 0.67 - 0.35 * (pl - 3.5) + 0.32 * (dm - 3.5) + 0.25 * domDiff + 0.18 * (ar - 3.5);
+  let estimatedCount = Math.exp(rawLogLambda);
+  // クライマックス反転後は葛藤消滅のため緊張カウントが急落
+  if (state.inversion >= 85) {
+    estimatedCount = 0.4;
+  } else {
+    estimatedCount = Math.min(12.0, Math.max(0.3, estimatedCount));
+  }
+
+  const badge = document.getElementById("moodScoreBadge");
+  badge.textContent = `推定緊張カウント: ${estimatedCount.toFixed(1)} / 閾値 4.0`;
+  badge.style.color = estimatedCount >= 4.0 ? "#ff6b6b" : "#8ecae6";
+
+  drawMoodChart(estimatedCount);
+
+  const sc = SCENES[state.sceneIndex];
+  document.getElementById("emotionAnalysisText").innerHTML = sc.emotionNote;
+}
+
+function drawMoodChart(currentEst) {
+  const canvas = document.getElementById("moodCanvas");
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+  const W = rect.width;
+  const H = rect.height;
+
+  ctx.fillStyle = "#12151c";
+  ctx.fillRect(0, 0, W, H);
+
+  // 閾値ライン（論文基準：20名中4名＝Count 4.0）
+  const threshY = H - (4.0 / 12.0) * (H - 24) - 12;
+  ctx.strokeStyle = "rgba(100, 181, 246, 0.55)";
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(30, threshY);
+  ctx.lineTo(W - 12, threshY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = "#64b5f6";
+  ctx.font = "9px sans-serif";
+  ctx.fillText("閾値 4.0", 34, threshY - 4);
+
+  // 時系列ステップ（b10 → b5 → 現在 t）
+  const points = [
+    Math.max(0.5, currentEst * 0.55),
+    Math.max(0.8, currentEst * 0.72),
+    Math.max(0.6, currentEst * 0.85),
+    Math.max(0.5, currentEst * 0.93),
+    currentEst
+  ];
+  const labels = ["t-20", "t-15", "t-10 (b10)", "t-5 (b05)", "現在 (t)"];
+
+  // 折れ線描画（破線＝モデル事前予測、実線＝現在の推定推移）
+  ctx.strokeStyle = "#e63946";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  points.forEach((val, i) => {
+    const x = 42 + (i / (points.length - 1)) * (W - 64);
+    const y = H - (Math.min(12, val) / 12.0) * (H - 24) - 12;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // ドット＆ラベル
+  points.forEach((val, i) => {
+    const x = 42 + (i / (points.length - 1)) * (W - 64);
+    const y = H - (Math.min(12, val) / 12.0) * (H - 24) - 12;
+    ctx.fillStyle = i === points.length - 1 ? "#d4af37" : "#e63946";
+    ctx.beginPath();
+    ctx.arc(x, y, i === points.length - 1 ? 5 : 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#949ba8";
+    ctx.font = "9px sans-serif";
+    ctx.fillText(labels[i], x - 16, H - 3);
+  });
+}
+
+// ============================================================================
+// 研究用データ出力機能
+// ============================================================================
+function copyResearchData() {
+  const sc = SCENES[state.sceneIndex];
+  const summary = [
+    `【『愛の渇き』空間・感情シミュレーション出力】`,
+    `局面: ${sc.name}`,
+    `対話対象: ${state.target}`,
+    `[空間知覚] トポス(農園0-霊園100): ${state.topos}%, 閉鎖圧迫感: ${state.enclosure}%, 視線凝視度: ${state.gaze}%, 無音化: ${state.silence}%, 空間反転度: ${state.inversion}%`,
+    `[感情ベクトル] 愛欲0-虚無100: ${state.vecX}%, 冷却0-情動100: ${state.vecY}%, 悦子支配度(Dm_L): ${state.domL}, 相手支配度(Dm_R): ${state.domR}`,
+    `[共起語彙] 色彩: ${sc.colors.map(c => c.name).join("・")} ／ 行動動詞: ${sc.verbs.join("・")}`
+  ].join("\n");
+
+  navigator.clipboard.writeText(summary).then(() => {
+    alert("現在の空間・感情シミュレーション結果をクリップボードにコピーしました。");
+  });
+}
+</script>
+</body>
+</html>

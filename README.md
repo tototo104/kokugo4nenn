@@ -1,1 +1,0 @@
-# kokugo4nenn
